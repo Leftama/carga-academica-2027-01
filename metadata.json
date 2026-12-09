@@ -1,0 +1,6 @@
+{
+  "name": "Hunter-Warrior Academic Dashboard // Carga 2027",
+  "description": "Centro de comando e interfaz HUD Cyberpunk para visualizar y analizar la Carga Académica 2027, ocupación de laboratorios y honorarios.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
