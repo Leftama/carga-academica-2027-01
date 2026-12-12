@@ -1,9 +1,11 @@
 import React from 'react';
+import { AlertTriangle, ShieldCheck } from 'lucide-react';
 import {
   FlattenedBlock,
+  MAX_WEEKLY_HOURS,
   RoomOccupancyStat,
   formatModulesToHoursLabel,
-  modulesToDecimalHours,
+  modulesToPaidHours,
 } from '../data/scheduleData';
 
 interface TacticalAnalyticsProps {
@@ -21,6 +23,7 @@ interface GaugeProps {
   subText: string;
   percent: number;
   accentHex: string;
+  footerText: string;
 }
 
 const CyberRadialGauge: React.FC<GaugeProps> = ({
@@ -29,6 +32,7 @@ const CyberRadialGauge: React.FC<GaugeProps> = ({
   subText,
   percent,
   accentHex,
+  footerText,
 }) => {
   const clamped = Math.max(0, Math.min(100, percent));
   const radius = 50;
@@ -94,9 +98,7 @@ const CyberRadialGauge: React.FC<GaugeProps> = ({
         </div>
       </div>
 
-      <div className="font-mono-hud text-xs text-[#88a0bd]">
-        Capacidad asignada: <span className="text-white">{clamped.toFixed(1)}%</span>
-      </div>
+      <div className="font-mono-hud text-xs text-[#88a0bd]">{footerText}</div>
     </div>
   );
 };
@@ -109,9 +111,15 @@ export const TacticalAnalytics: React.FC<TacticalAnalyticsProps> = ({
   activeRoomFilter,
   onToggleRoomFilter,
 }) => {
-  const activePercent = (activeModules / totalModules) * 100;
-  const activeHoursLabel = formatModulesToHoursLabel(activeModules);
-  const activeDecimalHours = modulesToDecimalHours(activeModules);
+  const totalPaidHours = modulesToPaidHours(totalModules);
+  const activePaidHours = modulesToPaidHours(activeModules);
+
+  const activePercent = totalModules > 0 ? (activeModules / totalModules) * 100 : 0;
+  const maxLimitPercent = (activePaidHours / MAX_WEEKLY_HOURS) * 100;
+  const totalLimitPercent = (totalPaidHours / MAX_WEEKLY_HOURS) * 100;
+  const isOverloaded = totalPaidHours > MAX_WEEKLY_HOURS;
+
+  const activeInClassLabel = formatModulesToHoursLabel(activeModules);
 
   const presencialModules = activeBlocks
     .filter((b) => b.tipo === 'Presencial')
@@ -130,13 +138,48 @@ export const TacticalAnalytics: React.FC<TacticalAnalyticsProps> = ({
             Analítica Táctica de Carga
           </h2>
           <p className="text-sm text-[#9db4d0]">
-            Métricas en tiempo real y porcentaje de ocupación por laboratorio y entorno virtual
+            1 módulo (40 min aula) = 1 hora cronológica pagada (+20 min planif./eval.) · Límite máximo {MAX_WEEKLY_HOURS} hrs/sem
           </p>
         </div>
         <span className="font-mono-hud text-xs text-[#00f3ff]">
-          Base: 32 módulos semanales · 40 min/mód.
+          Carga total: {totalPaidHours} hrs / {MAX_WEEKLY_HOURS} hrs máx.
         </span>
       </div>
+
+      {/* 40-Hour Limit Status / OVERLOAD WARNING Banner */}
+      {isOverloaded ? (
+        <div
+          role="alert"
+          className="hud-chamfer-sm flex flex-col gap-2 border-2 border-[#ff0055] bg-[#ff0055]/15 px-4 py-3 sm:flex-row sm:items-center sm:justify-between shadow-[0_0_24px_rgba(255,0,85,0.28)]"
+        >
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="h-5 w-5 text-[#ff3377] shrink-0" aria-hidden="true" />
+            <div>
+              <span className="font-display text-sm font-extrabold tracking-wider text-[#ff3377]">
+                OVERLOAD WARNING
+              </span>
+              <span className="ml-2 text-xs sm:text-sm text-white">
+                La carga semanal supera el límite máximo permitido de {MAX_WEEKLY_HOURS} horas cronológicas.
+              </span>
+            </div>
+          </div>
+          <span className="font-mono-hud text-xs font-bold text-[#ff4d88] shrink-0">
+            {totalPaidHours} / {MAX_WEEKLY_HOURS} hrs (+{totalPaidHours - MAX_WEEKLY_HOURS} hrs exceso)
+          </span>
+        </div>
+      ) : (
+        <div className="hud-chamfer-sm flex flex-col gap-2 border border-[#00ffaa]/30 bg-[#00ffaa]/[0.06] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5 text-xs text-[#c7f9e5]">
+            <ShieldCheck className="h-4 w-4 text-[#00ffaa] shrink-0" aria-hidden="true" />
+            <span>
+              Carga docente dentro del límite normativo ({MAX_WEEKLY_HOURS} horas cronológicas semanales máximas).
+            </span>
+          </div>
+          <span className="font-mono-hud text-xs font-semibold text-[#00ffaa] shrink-0">
+            Uso límite semanal: {totalLimitPercent.toFixed(1)}% ({MAX_WEEKLY_HOURS - totalPaidHours} hrs disponibles)
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* 3 Cyberpunk Speedometer Gauges */}
@@ -147,14 +190,20 @@ export const TacticalAnalytics: React.FC<TacticalAnalyticsProps> = ({
             subText={`de ${totalModules} totales`}
             percent={activePercent}
             accentHex="#00f3ff"
+            footerText={`Filtro activo: ${activePercent.toFixed(1)}%`}
           />
 
           <CyberRadialGauge
             label="Horas Cronológicas"
-            valueText={activeHoursLabel}
-            subText={`${activeDecimalHours.toFixed(2)} hrs/sem`}
-            percent={activePercent}
-            accentHex="#00ffaa"
+            valueText={`${activePaidHours} hrs`}
+            subText={`${activeInClassLabel} aula`}
+            percent={maxLimitPercent}
+            accentHex={activePaidHours > MAX_WEEKLY_HOURS ? '#ff0055' : '#00ffaa'}
+            footerText={
+              activePaidHours > MAX_WEEKLY_HOURS
+                ? `OVERLOAD: ${maxLimitPercent.toFixed(1)}% del máx.`
+                : `Límite ${MAX_WEEKLY_HOURS}h: ${maxLimitPercent.toFixed(1)}%`
+            }
           />
 
           <CyberRadialGauge
@@ -162,7 +211,8 @@ export const TacticalAnalytics: React.FC<TacticalAnalyticsProps> = ({
             valueText={`${presencialRatio.toFixed(1)}%`}
             subText={`${presencialModules} lab · ${onlineModules} online`}
             percent={presencialRatio}
-            accentHex="#ff0055"
+            accentHex="#ffaa00"
+            footerText={`Modalidad presencial: ${presencialModules} hrs`}
           />
         </div>
 
@@ -205,7 +255,7 @@ export const TacticalAnalytics: React.FC<TacticalAnalyticsProps> = ({
                     </div>
 
                     <div className="font-mono-hud flex items-center gap-2">
-                      <span className="text-[#9db4d0]">{stat.modules} mód.</span>
+                      <span className="text-[#9db4d0]">{stat.modules} hrs</span>
                       <span className="font-bold" style={{ color: stat.style.hex }}>
                         {stat.percentage.toFixed(1)}%
                       </span>

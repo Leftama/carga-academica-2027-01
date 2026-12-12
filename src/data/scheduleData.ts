@@ -23,6 +23,11 @@ export interface AcademicDataset {
   clases: DaySchedule[];
 }
 
+export interface FlattenedBlock extends ClassBlock {
+  id: string;
+  dia: string;
+}
+
 export const SCHEDULE_DATA: AcademicDataset = {
   periodo: '2027-01',
   horas_semanales_totales: 21.33,
@@ -174,26 +179,14 @@ export const SCHEDULE_DATA: AcademicDataset = {
 export const WEEK_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'] as const;
 
 export type ModalityFilter = 'ALL' | 'Presencial' | 'Online';
-export type SectionFilter =
-  | 'ALL'
-  | '001D'
-  | '002D'
-  | '003D'
-  | '004D'
-  | '006V'
-  | 'DOY0101'
-  | 'CCY0011';
+export type SectionFilter = string;
 
-export const SECTION_FILTERS: { id: SectionFilter; label: string; sublabel: string }[] = [
-  { id: 'ALL', label: 'Todas las secciones', sublabel: '32 mód.' },
-  { id: '001D', label: '001D', sublabel: 'ISY1101' },
-  { id: '002D', label: '002D', sublabel: 'ISY1101' },
-  { id: '003D', label: '003D', sublabel: 'ISY1101' },
-  { id: '004D', label: '004D', sublabel: 'ISY1101' },
-  { id: '006V', label: '006V', sublabel: 'ISY1101' },
-  { id: 'DOY0101', label: 'DOY0101', sublabel: 'DevOps' },
-  { id: 'CCY0011', label: 'CCY0011', sublabel: 'Cloud' },
-];
+export interface SectionFilterOption {
+  id: string;
+  label: string;
+  sublabel: string;
+  isOnline?: boolean;
+}
 
 export interface RoomVisualStyle {
   id: string;
@@ -259,25 +252,218 @@ export const ROOM_STYLES: Record<string, RoomVisualStyle> = {
   },
 };
 
+const FALLBACK_PALETTE: RoomVisualStyle[] = [
+  {
+    id: 'CUSTOM-1',
+    shortLabel: 'CUSTOM',
+    hex: '#c084fc',
+    borderClass: 'border-[#c084fc]/55 hover:border-[#c084fc]',
+    bgClass: 'bg-[#c084fc]/[0.10]',
+    textClass: 'text-[#d8b4fe]',
+    glowStyle: '0 0 18px rgba(192, 132, 252, 0.22)',
+    barClass: 'bg-[#c084fc]',
+  },
+  {
+    id: 'CUSTOM-2',
+    shortLabel: 'CUSTOM',
+    hex: '#38bdf8',
+    borderClass: 'border-[#38bdf8]/55 hover:border-[#38bdf8]',
+    bgClass: 'bg-[#38bdf8]/[0.10]',
+    textClass: 'text-[#7dd3fc]',
+    glowStyle: '0 0 18px rgba(56, 189, 248, 0.22)',
+    barClass: 'bg-[#38bdf8]',
+  },
+  {
+    id: 'CUSTOM-3',
+    shortLabel: 'CUSTOM',
+    hex: '#fb7185',
+    borderClass: 'border-[#fb7185]/55 hover:border-[#fb7185]',
+    bgClass: 'bg-[#fb7185]/[0.10]',
+    textClass: 'text-[#fda4af]',
+    glowStyle: '0 0 18px rgba(251, 113, 133, 0.22)',
+    barClass: 'bg-[#fb7185]',
+  },
+];
+
 export function getRoomStyle(sala: string): RoomVisualStyle {
-  return (
-    ROOM_STYLES[sala] ?? {
-      id: sala,
-      shortLabel: sala,
-      hex: '#00f3ff',
-      borderClass: 'border-[#00f3ff]/50',
-      bgClass: 'bg-[#00f3ff]/10',
-      textClass: 'text-[#00f3ff]',
-      glowStyle: '0 0 14px rgba(0, 243, 255, 0.2)',
-      barClass: 'bg-[#00f3ff]',
+  if (ROOM_STYLES[sala]) return ROOM_STYLES[sala];
+  let hash = 0;
+  for (let i = 0; i < sala.length; i += 1) {
+    hash = (hash * 31 + sala.charCodeAt(i)) >>> 0;
+  }
+  const base = FALLBACK_PALETTE[hash % FALLBACK_PALETTE.length];
+  return {
+    ...base,
+    id: sala,
+    shortLabel: sala.split(' ')[0] || sala,
+  };
+}
+
+export interface NeonSectionStyle {
+  key: string;
+  label: string;
+  hex: string;
+  textHex: string;
+  bgRgba: string;
+  borderRgba: string;
+  glowStyle: string;
+}
+
+const NEON_FLUOR_SWATCHES: Omit<NeonSectionStyle, 'key' | 'label'>[] = [
+  {
+    // Cian Neón
+    hex: '#00f3ff',
+    textHex: '#5cf8ff',
+    bgRgba: 'rgba(0, 243, 255, 0.11)',
+    borderRgba: 'rgba(0, 243, 255, 0.65)',
+    glowStyle: '0 0 18px rgba(0, 243, 255, 0.24)',
+  },
+  {
+    // Verde Flúor Plasma
+    hex: '#00ffaa',
+    textHex: '#4dffbe',
+    bgRgba: 'rgba(0, 255, 170, 0.11)',
+    borderRgba: 'rgba(0, 255, 170, 0.65)',
+    glowStyle: '0 0 18px rgba(0, 255, 170, 0.22)',
+  },
+  {
+    // Amarillo Láser Flúor
+    hex: '#e5ff00',
+    textHex: '#eeff4d',
+    bgRgba: 'rgba(229, 255, 0, 0.10)',
+    borderRgba: 'rgba(229, 255, 0, 0.65)',
+    glowStyle: '0 0 18px rgba(229, 255, 0, 0.20)',
+  },
+  {
+    // Ámbar / Naranja Chatarra Neón
+    hex: '#ffaa00',
+    textHex: '#ffc247',
+    bgRgba: 'rgba(255, 170, 0, 0.11)',
+    borderRgba: 'rgba(255, 170, 0, 0.65)',
+    glowStyle: '0 0 18px rgba(255, 170, 0, 0.22)',
+  },
+  {
+    // Azul Eléctrico Neón
+    hex: '#3b8bff',
+    textHex: '#75b0ff',
+    bgRgba: 'rgba(59, 139, 255, 0.13)',
+    borderRgba: 'rgba(59, 139, 255, 0.70)',
+    glowStyle: '0 0 18px rgba(59, 139, 255, 0.24)',
+  },
+  {
+    // Magenta Motorball Flúor
+    hex: '#ff0055',
+    textHex: '#ff4d88',
+    bgRgba: 'rgba(255, 0, 85, 0.12)',
+    borderRgba: 'rgba(255, 0, 85, 0.70)',
+    glowStyle: '0 0 18px rgba(255, 0, 85, 0.25)',
+  },
+  {
+    // Ultravioleta Neón
+    hex: '#c84bff',
+    textHex: '#dc8aff',
+    bgRgba: 'rgba(200, 75, 255, 0.12)',
+    borderRgba: 'rgba(200, 75, 255, 0.68)',
+    glowStyle: '0 0 18px rgba(200, 75, 255, 0.24)',
+  },
+  {
+    // Lima Flúor
+    hex: '#39ff14',
+    textHex: '#73ff59',
+    bgRgba: 'rgba(57, 255, 20, 0.10)',
+    borderRgba: 'rgba(57, 255, 20, 0.65)',
+    glowStyle: '0 0 18px rgba(57, 255, 20, 0.22)',
+  },
+  {
+    // Naranja Flúor
+    hex: '#ff5e00',
+    textHex: '#ff8a47',
+    bgRgba: 'rgba(255, 94, 0, 0.12)',
+    borderRgba: 'rgba(255, 94, 0, 0.68)',
+    glowStyle: '0 0 18px rgba(255, 94, 0, 0.24)',
+  },
+  {
+    // Rosa Láser
+    hex: '#ff2ad4',
+    textHex: '#ff70e2',
+    bgRgba: 'rgba(255, 42, 212, 0.11)',
+    borderRgba: 'rgba(255, 42, 212, 0.68)',
+    glowStyle: '0 0 18px rgba(255, 42, 212, 0.24)',
+  },
+];
+
+export const SECTION_COLOR_INDEX: Record<string, number> = {
+  '001D': 0,
+  '002D': 1,
+  '003D': 2,
+  '004D': 3,
+  '006V': 4,
+  DOY0101: 5,
+  CCY0011: 6,
+};
+
+export function getSectionStyle(
+  blockOrKey: (Pick<ClassBlock, 'codigo' | 'seccion'> & { nombre?: string }) | string,
+): NeonSectionStyle {
+  const key =
+    typeof blockOrKey === 'string'
+      ? blockOrKey.toUpperCase()
+      : getSectionKey(blockOrKey).toUpperCase();
+
+  const label =
+    typeof blockOrKey === 'string'
+      ? key
+      : blockOrKey.seccion.toUpperCase() === 'ONLINE'
+        ? `${blockOrKey.codigo}${blockOrKey.nombre ? ` · ${blockOrKey.nombre}` : ''}`
+        : `${blockOrKey.codigo} · ${blockOrKey.seccion}`;
+
+  if (key in SECTION_COLOR_INDEX) {
+    const swatch = NEON_FLUOR_SWATCHES[SECTION_COLOR_INDEX[key]];
+    return { key, label, ...swatch };
+  }
+
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  const swatch = NEON_FLUOR_SWATCHES[hash % NEON_FLUOR_SWATCHES.length];
+  return { key, label, ...swatch };
+}
+
+export function getDistinctSectionStyles(blocks: FlattenedBlock[]): NeonSectionStyle[] {
+  const seen = new Map<string, NeonSectionStyle>();
+  for (const b of blocks) {
+    const key = getSectionKey(b).toUpperCase();
+    if (!seen.has(key)) {
+      seen.set(key, getSectionStyle(b));
     }
-  );
+  }
+  return Array.from(seen.values());
 }
 
 export function timeToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 }
+
+export function minutesToTime(totalMinutes: number): string {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(totalMinutes)));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+}
+
+export function computeSuggestedEndTime(startHHMM: string, modulos: number): string {
+  const start = timeToMinutes(startHHMM);
+  const breakBonus = modulos >= 3 ? 10 : 0;
+  const duration = Math.max(30, modulos * 40 + breakBonus - 1);
+  return minutesToTime(start + duration);
+}
+
+export const MAX_WEEKLY_HOURS = 40;
+export const SEMESTER_WEEKS = 19;
+export const SEMESTER_MONTHS = 5;
+export const MONTHLY_LIQUIDATION_FACTOR = SEMESTER_WEEKS / SEMESTER_MONTHS; // 3.8
 
 export function formatModulesToHoursLabel(modules: number): string {
   const totalMinutes = modules * 40;
@@ -286,8 +472,25 @@ export function formatModulesToHoursLabel(modules: number): string {
   return `${h}h ${m.toString().padStart(2, '0')}m`;
 }
 
+// Regla oficial: 1 módulo de 40 min equivale a 1 hora cronológica (60 min) pagada
+export function modulesToPaidHours(modules: number): number {
+  return modules;
+}
+
+export function computeSemesterHours(weeklyHours: number): number {
+  return weeklyHours * SEMESTER_WEEKS;
+}
+
+export function computeMonthlyPaidHours(weeklyHours: number): number {
+  return Number(((weeklyHours * SEMESTER_WEEKS) / SEMESTER_MONTHS).toFixed(1));
+}
+
 export function modulesToDecimalHours(modules: number): number {
-  return Number(((modules * 40) / 60).toFixed(2));
+  return modulesToPaidHours(modules);
+}
+
+export function getSectionKey(block: Pick<ClassBlock, 'codigo' | 'seccion'>): string {
+  return block.seccion.toUpperCase() === 'ONLINE' ? block.codigo : block.seccion;
 }
 
 export function matchesFilter(
@@ -299,21 +502,19 @@ export function matchesFilter(
   if (modality !== 'ALL' && block.tipo !== modality) return false;
   if (room && block.sala !== room) return false;
   if (section !== 'ALL') {
-    if (section === 'DOY0101' || section === 'CCY0011') {
-      if (block.codigo !== section) return false;
-    } else if (block.seccion !== section) {
+    const key = getSectionKey(block);
+    if (
+      key.toUpperCase() !== section.toUpperCase() &&
+      block.codigo.toUpperCase() !== section.toUpperCase() &&
+      block.seccion.toUpperCase() !== section.toUpperCase()
+    ) {
       return false;
     }
   }
   return true;
 }
 
-export interface FlattenedBlock extends ClassBlock {
-  id: string;
-  dia: string;
-}
-
-export function getAllBlocks(): FlattenedBlock[] {
+export function getInitialBlocks(): FlattenedBlock[] {
   const list: FlattenedBlock[] = [];
   for (const day of SCHEDULE_DATA.clases) {
     day.bloques.forEach((b, idx) => {
@@ -325,6 +526,33 @@ export function getAllBlocks(): FlattenedBlock[] {
     });
   }
   return list;
+}
+
+export function buildDynamicSectionFilters(blocks: FlattenedBlock[]): SectionFilterOption[] {
+  const totalMods = blocks.reduce((acc, b) => acc + b.modulos, 0);
+  const map = new Map<string, SectionFilterOption>();
+
+  for (const b of blocks) {
+    const key = getSectionKey(b);
+    if (!map.has(key)) {
+      map.set(key, {
+        id: key,
+        label: key,
+        sublabel: b.seccion.toUpperCase() === 'ONLINE' ? b.nombre.split(' ').slice(-1)[0] || 'Online' : b.codigo,
+        isOnline: b.tipo === 'Online',
+      });
+    }
+  }
+
+  return [
+    { id: 'ALL', label: 'Todas las secciones', sublabel: `${totalMods} mód.` },
+    ...Array.from(map.values()),
+  ];
+}
+
+export function getDistinctRooms(blocks: FlattenedBlock[]): RoomVisualStyle[] {
+  const rooms = new Set<string>(blocks.map((b) => b.sala));
+  return Array.from(rooms).map((r) => getRoomStyle(r));
 }
 
 export interface RoomOccupancyStat {
@@ -339,13 +567,6 @@ export interface RoomOccupancyStat {
 
 export function computeRoomStats(blocks: FlattenedBlock[], denominatorModules: number): RoomOccupancyStat[] {
   const map = new Map<string, { modules: number; tipo: ModalityType }>();
-
-  for (const roomKey of Object.keys(ROOM_STYLES)) {
-    map.set(roomKey, {
-      modules: 0,
-      tipo: roomKey === 'ONLINE LINK' ? 'Online' : 'Presencial',
-    });
-  }
 
   for (const block of blocks) {
     const existing = map.get(block.sala);

@@ -3,13 +3,15 @@ import { Monitor, Cpu, Layers, RotateCcw, X } from 'lucide-react';
 import {
   ModalityFilter,
   SectionFilter,
-  SECTION_FILTERS,
+  SectionFilterOption,
   getRoomStyle,
+  getSectionStyle,
 } from '../data/scheduleData';
 
 interface HudFilterBarProps {
   modality: ModalityFilter;
   section: SectionFilter;
+  sectionOptions: SectionFilterOption[];
   roomFilter: string | null;
   activeModules: number;
   totalModules: number;
@@ -22,6 +24,7 @@ interface HudFilterBarProps {
 export const HudFilterBar: React.FC<HudFilterBarProps> = ({
   modality,
   section,
+  sectionOptions,
   roomFilter,
   activeModules,
   totalModules,
@@ -116,27 +119,47 @@ export const HudFilterBar: React.FC<HudFilterBarProps> = ({
         </div>
       </div>
 
-      {/* Section / Course Quick Filters */}
+      {/* Section / Course Quick Filters (Dynamic) */}
       <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold tracking-wider text-[#88a0bd] mr-1">
           Sección / Asignatura:
         </span>
-        {SECTION_FILTERS.map((item) => {
+        {sectionOptions.map((item) => {
           const active = section === item.id;
-          const isOnlineCourse = item.id === 'DOY0101' || item.id === 'CCY0011';
+          const secStyle = item.id === 'ALL' ? null : getSectionStyle(item.id);
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onChangeSection(item.id)}
+              style={
+                active && secStyle
+                  ? {
+                      backgroundColor: secStyle.bgRgba,
+                      borderColor: secStyle.borderRgba,
+                      color: secStyle.textHex,
+                      boxShadow: secStyle.glowStyle,
+                    }
+                  : undefined
+              }
               className={`px-3 py-1.5 text-xs font-semibold tracking-wide transition-colors border cursor-pointer whitespace-nowrap shrink-0 min-h-[36px] ${
-                active
-                  ? isOnlineCourse
-                    ? 'bg-[#ff0055]/20 text-[#ff4d88] border-[#ff0055]/75'
-                    : 'bg-[#00f3ff]/20 text-[#00f3ff] border-[#00f3ff]/75'
-                  : 'bg-[#0e101b] text-[#9db4d0] border-white/10 hover:border-[#00f3ff]/40 hover:text-white'
+                active && !secStyle
+                  ? 'bg-[#00f3ff]/20 text-[#00f3ff] border-[#00f3ff]/75'
+                  : !active
+                    ? 'bg-[#0e101b] text-[#9db4d0] border-white/10 hover:border-[#00f3ff]/40 hover:text-white'
+                    : ''
               }`}
             >
+              {secStyle && (
+                <span
+                  className="mr-1.5 inline-block h-2 w-2 align-middle"
+                  style={{
+                    backgroundColor: secStyle.hex,
+                    boxShadow: `0 0 6px ${secStyle.hex}`,
+                  }}
+                  aria-hidden="true"
+                />
+              )}
               <span className="font-mono-hud">{item.label}</span>
               <span className="ml-1.5 text-[11px] opacity-75">· {item.sublabel}</span>
             </button>

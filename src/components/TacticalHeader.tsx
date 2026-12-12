@@ -40,7 +40,7 @@ export const TacticalHeader: React.FC<TacticalHeaderProps> = ({
             />
             <circle cx="16" cy="16" r="2.2" fill="#00f3ff" />
           </svg>
-          <span className="font-display text-sm font-bold tracking-wider text-[#e6f1ff] sm:text-base lg:text-lg truncate max-w-[230px] sm:max-w-none">
+          <span className="font-display text-sm font-bold tracking-wider text-[#e6f1ff] sm:text-base truncate max-w-[220px] sm:max-w-[380px] xl:max-w-none">
             HUNTER-WARRIOR ACADEMIC DASHBOARD // CARGA 2027
           </span>
         </a>
@@ -48,31 +48,43 @@ export const TacticalHeader: React.FC<TacticalHeaderProps> = ({
         {/* Zone 2: Clean single-line navigation links */}
         <nav
           aria-label="Navegación principal"
-          className="hidden md:flex items-center gap-6 text-sm font-semibold tracking-wide text-[#9db4d0]"
+          className="hidden lg:flex items-center gap-4 xl:gap-5 text-sm font-semibold tracking-wide text-[#9db4d0]"
         >
           <a
             href="#horario"
             className="hover:text-[#00f3ff] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00f3ff]"
           >
-            Horario Semanal
+            Horario
           </a>
           <a
             href="#analitica"
             className="hover:text-[#00f3ff] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00f3ff]"
           >
-            Analítica Táctica
+            Analítica
           </a>
           <a
             href="#honorarios"
             className="hover:text-[#ffaa00] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00f3ff]"
           >
-            Créditos Iron City
+            Créditos
           </a>
           <a
             href="#resumen"
             className="hover:text-[#00ffaa] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00f3ff]"
           >
             Asignaturas
+          </a>
+          <a
+            href="#misiones"
+            className="hover:text-[#00f3ff] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00f3ff]"
+          >
+            Misiones
+          </a>
+          <a
+            href="#terminal"
+            className="hover:text-[#00ffaa] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00f3ff]"
+          >
+            Terminal
           </a>
         </nav>
 
